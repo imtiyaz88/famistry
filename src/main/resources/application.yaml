@@ -2,11 +2,23 @@ spring:
   application:
     name: famistry
   mongodb:
-    uri: mongodb://famistry_user1:famistry_pass1@localhost:27017/famistry_db1?authSource=admin
+    uri: ${SPRING_DATA_MONGODB_URI:mongodb://famistry_user1:famistry_pass1@localhost:27017/famistry_db1?authSource=admin}
   kafka:
-    bootstrap-servers: localhost:9094
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
 server:
   port: 8080
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:change-me-in-production-with-a-secure-random-value}
+    expiration: 3600000
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:5174}
+
+google:
+  client:
+    id: ${GOOGLE_CLIENT_ID:your-google-client-id-here}
