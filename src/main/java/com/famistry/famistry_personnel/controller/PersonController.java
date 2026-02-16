@@ -28,20 +28,26 @@ public class PersonController {
     }
 
     @GetMapping
-    public List<Person> list() { return svc.findAll(); }
+    public List<Person> list() { return svc.findAllForCurrentUser(); }
 
     @GetMapping("/{id}")
     public ResponseEntity<Person> get(@PathVariable String id) {
-        return svc.findById(id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+        return svc.findByIdForCurrentUser(id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Person> update(@PathVariable String id, @Valid @RequestBody Person p) {
-        return ResponseEntity.ok(svc.update(id, p));
+        return svc.findByIdForCurrentUser(id)
+            .map(existing -> ResponseEntity.ok(svc.update(id, p)))
+            .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable String id) {
+        // First check if the person belongs to the current user
+        if (svc.findByIdForCurrentUser(id).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
         try {
             svc.delete(id);
             return ResponseEntity.noContent().build();
@@ -52,21 +58,37 @@ public class PersonController {
 
     @PostMapping("/{id}/relationships")
     public ResponseEntity<?> addRelationship(@PathVariable String id, @RequestBody Relationship rel) {
+        // Verify the person belongs to the current user
+        if (svc.findByIdForCurrentUser(id).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
         return svc.addRelationship(id, rel).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}/relationships/{targetId}")
     public ResponseEntity<?> removeRelationship(@PathVariable String id, @PathVariable String targetId) {
+        // Verify the person belongs to the current user
+        if (svc.findByIdForCurrentUser(id).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
         return svc.removeRelationship(id, targetId).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{id}/graph")
-    public List<PersonDto> graph(@PathVariable String id, @RequestParam(defaultValue = "1") int depth) {
-        return svc.graph(id, Math.max(0, depth));
+    public ResponseEntity<?> graph(@PathVariable String id, @RequestParam(defaultValue = "1") int depth) {
+        // Verify the person belongs to the current user
+        if (svc.findByIdForCurrentUser(id).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(svc.graph(id, Math.max(0, depth)));
     }
 
     @GetMapping("/{id}/relations/{rel}")
     public ResponseEntity<?> relations(@PathVariable String id, @PathVariable String rel) {
+        // Verify the person belongs to the current user
+        if (svc.findByIdForCurrentUser(id).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
         switch (rel.toLowerCase()) {
             case "parents":
                 return ResponseEntity.ok(svc.parents(id));

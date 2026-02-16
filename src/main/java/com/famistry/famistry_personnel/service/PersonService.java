@@ -5,6 +5,8 @@ import java.lang.reflect.Field;
 import java.time.LocalDate;
 
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.famistry.famistry_personnel.model.Person;
@@ -12,6 +14,7 @@ import com.famistry.famistry_personnel.model.Relationship;
 import com.famistry.famistry_personnel.repository.PersonRepository;
 import com.famistry.famistry_personnel.dto.AnalyticsEventDto;
 import com.famistry.famistry_personnel.dto.PersonDto;
+import com.famistry.famistry_personnel.security.AuthenticatedUser;
 
 @Service
 public class PersonService {
@@ -57,7 +60,36 @@ public class PersonService {
         return metadata;
     }
 
+    /**
+     * Get the email of the currently authenticated user
+     */
+    private String getCurrentUserEmail() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            Object principal = auth.getPrincipal();
+            
+            // Extract email from AuthenticatedUser
+            if (principal instanceof AuthenticatedUser) {
+                String email = ((AuthenticatedUser) principal).getEmail();
+                System.out.println("👤 Current authenticated user email: " + email);
+                return email;
+            }
+            
+            // Fallback to principal name
+            String fallbackEmail = auth.getName();
+            System.out.println("⚠️  Using fallback principal name: " + fallbackEmail);
+            return fallbackEmail;
+        }
+        System.out.println("⚠️  No authenticated user found");
+        return "unknown";
+    }
+
     public Person create(Person p) { 
+        // Set createdBy to current user's email if not already set
+        if (p.getCreatedBy() == null || p.getCreatedBy().isEmpty()) {
+            p.setCreatedBy(getCurrentUserEmail());
+        }
+        
         Person created = repo.save(p);
         AnalyticsEventDto event = new AnalyticsEventDto();
         event.setEventType("PERSON_CREATED");  
@@ -71,6 +103,27 @@ public class PersonService {
         return created; }
     public Optional<Person> findById(String id) { return repo.findById(id); }
     public List<Person> findAll() { return repo.findAll(); }
+    
+    /**
+     * Find all persons created by the currently authenticated user
+     */
+    public List<Person> findAllForCurrentUser() {
+        String email = getCurrentUserEmail();
+        List<Person> persons = repo.findByCreatedBy(email);
+        System.out.println("🔍 findAllForCurrentUser - Searching for email: '" + email + "' | Found: " + persons.size() + " persons");
+        return persons;
+    }
+    
+    /**
+     * Find a person by ID only if it was created by the currently authenticated user
+     */
+    public Optional<Person> findByIdForCurrentUser(String id) {
+        String email = getCurrentUserEmail();
+        Optional<Person> person = repo.findByIdAndCreatedBy(id, email);
+        System.out.println("🔍 findByIdForCurrentUser - ID: " + id + " | Email: '" + email + "' | Found: " + person.isPresent());
+        return person;
+    }
+    
     public Person update(String id, Person updated) {
         return repo.findById(id).map(existing -> {
             existing.setName(updated.getName());
@@ -85,6 +138,10 @@ public class PersonService {
             existing.setAttributes(updated.getAttributes());
             existing.setRelationships(updated.getRelationships());
             existing.setComment(updated.getComment());
+            // Don't update createdBy - preserve original value
+            if (updated.getCreatedBy() != null && !updated.getCreatedBy().isEmpty()) {
+                existing.setCreatedBy(updated.getCreatedBy());
+            }
             Person saved = repo.save(existing);
             
             AnalyticsEventDto event = new AnalyticsEventDto();

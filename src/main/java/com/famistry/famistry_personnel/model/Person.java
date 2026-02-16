@@ -25,6 +25,7 @@ public class Person {
     private Map<String, String> attributes = new HashMap<>();
     private List<Relationship> relationships = new ArrayList<>();
     private String comment;
+    private String createdBy;
 
     public Person() {}
     public Person(String name) { this.name = name; }
@@ -67,4 +68,7 @@ public class Person {
 
     public String getComment(){return comment;}
     public void setComment(String comment){this.comment = comment;}
+
+    public String getCreatedBy(){return createdBy;}
+    public void setCreatedBy(String createdBy){this.createdBy = createdBy;}
 }
