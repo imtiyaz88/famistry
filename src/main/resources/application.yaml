@@ -12,6 +12,14 @@ spring:
 server:
   port: 8080
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    use-root-path: false
+
 app:
   jwt:
     secret: ${APP_JWT_SECRET:change-me-in-production-with-a-secure-random-value}

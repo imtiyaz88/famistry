@@ -4,6 +4,14 @@ import com.famistry.famistry_personnel.model.User;
 import com.famistry.famistry_personnel.repository.UserRepository;
 import com.famistry.famistry_personnel.service.GoogleAuthService;
 import com.famistry.famistry_personnel.service.GoogleTokenVerifier;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
@@ -12,6 +20,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Authentication", description = "APIs for user authentication with Google OAuth")
 public class AuthController {
 
     private final GoogleAuthService googleAuthService;
@@ -27,6 +36,12 @@ public class AuthController {
     }
 
     @PostMapping("/google")
+    @Operation(summary = "Google OAuth Authentication", description = "Authenticates a user via Google OAuth ID token and returns a JWT token for subsequent API calls")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Authentication successful, JWT token returned"),
+        @ApiResponse(responseCode = "400", description = "Invalid or missing ID token"),
+        @ApiResponse(responseCode = "401", description = "Token verification failed")
+    })
     public Mono<ResponseEntity<?>> authenticateWithGoogle(@RequestBody Map<String, String> request) {
         String idToken = request.get("idToken");
         
